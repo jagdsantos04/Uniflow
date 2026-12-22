@@ -1,0 +1,1 @@
+export type Status = "Pendente" | "Em progresso" | "Concluída";

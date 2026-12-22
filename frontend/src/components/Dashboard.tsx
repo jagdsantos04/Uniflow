@@ -1,0 +1,497 @@
+
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  Plus,
+  Search,
+  CalendarDays,
+  Clock3,
+  CheckCircle2,
+  Circle,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Task as taskType } from "@/types/task";
+import { Classroom as classroomType } from "@/types/classroom";
+import { Test as testType } from "@/types/test";
+import { Work as workType } from "@/types/work";
+import { useTasks } from "@/context/TasksContext";
+import Task from "@/components/Task"
+import NotFoundTask from "@/components/NotFoundTask";
+import { format } from "date-fns";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion";
+import Test from "./Test";
+import Classroom from "./Classroom";
+import Work from "./Work";
+import { Loading } from "./Loading";
+
+const task = {
+  title: "Desenvolver protótipo da aplicação",
+  description:
+    "Criar o protótipo de alta fidelidade da interface, incluindo a página principal e a gestão de tarefas.",
+  subject: "Interfaces Pessoa-Máquina",
+  deadline: "25 de novembro de 2026",
+  priority: "Alta" as const,
+  status: "Em progresso" as const,
+  completedSubtasks: 3,
+  totalSubtasks: 5,
+};
+
+
+export default function Dashboard({ userId }: { userId: string }) {
+
+  const {
+    tasks,
+    classrooms,
+    works,
+    tests,
+    isLoading,
+    getUnitById,
+    selectedCalendarDate,
+  } = useTasks();
+  const [search, setSearch] = useState("");
+  const [subject, setSubject] = useState("");
+  const [filter_priority, setFilter_priority] = useState("Todas");
+
+  const router = useRouter();
+
+
+  const searchParams = useSearchParams();
+
+  function updateQuery(
+    key: string,
+    value: string
+  ) {
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (value) {
+      params.set(key, value);
+    } else {
+      params.delete(key);
+    }
+
+    router.replace(`?${params.toString()}`);
+  }
+
+  const selectedDate = selectedCalendarDate
+    ? format(selectedCalendarDate, "yyyy-MM-dd")
+    : undefined
+
+  const worksWithUpdatedStatus = useMemo(() => {
+    return works.map((work) => {
+      const workTasks = tasks.filter(
+        (task) => task.workId === work.id && task.userId === userId
+      );
+
+      const updatedStatus: workType["status"] =
+        workTasks.length === 0
+          ? "Pendente"
+          : workTasks.every((task) => task.status === "Concluída")
+            ? "Concluída"
+            : "Em progresso";
+
+      return {
+        ...work,
+        status: updatedStatus,
+      };
+    });
+  }, [works, tasks, userId]);
+
+  const filteredTasks = useMemo(() => {
+    return tasks.filter((task: taskType) => {
+      const searchP = searchParams.get("search") || "";
+      const filterS = searchParams.get("filter_status") || "Todas";
+      const filterP = searchParams.get("filter_priority") || "Todas";
+      const subjectP = searchParams.get("subject") || "";
+
+      const uc = getUnitById(task.subject, userId)
+
+      const matchesSearch =
+        task.title.toLowerCase().includes(searchP.toLowerCase()) ||
+        uc?.title.toLowerCase().includes(searchP.toLowerCase());
+
+      const matchesFilterS =
+        filterS === "Todas" || task.status === filterS;
+
+      const matchesFilterP =
+        filterP === "Todas" || task.priority === filterP;
+
+      const matchesSubject =
+        !subjectP || uc?.title === subjectP;
+
+
+      return matchesSearch && matchesFilterP && matchesFilterS && matchesSubject
+    });
+  }, [tasks, searchParams, userId, getUnitById]);
+
+
+
+  function toggleStatusFilter(status: string) {
+    const current = searchParams.get("filter_status");
+
+    updateQuery(
+      "filter_status",
+      current === status ? "" : status
+    );
+  }
+
+  const filteredWorks = useMemo(() => {
+    return worksWithUpdatedStatus.filter((work: workType) => {
+      const searchP = searchParams.get("search") || "";
+      const filterS = searchParams.get("filter_status") || "Todas";
+      const filterP = searchParams.get("filter_priority") || "Todas";
+      const subjectP = searchParams.get("subject") || "";
+
+      const uc = getUnitById(work.subject, userId);
+
+      const matchesSearch =
+        work.title.toLowerCase().includes(searchP.toLowerCase()) ||
+        uc?.title.toLowerCase().includes(searchP.toLowerCase());
+
+      const matchesFilterS =
+        filterS === "Todas" || work.status === filterS;
+
+      const matchesFilterP =
+        filterP === "Todas" || work.priority === filterP;
+
+      const matchesSubject =
+        !subjectP || uc?.title === subjectP;
+
+
+      return matchesSearch && matchesFilterP && matchesFilterS && matchesSubject;
+    });
+  }, [worksWithUpdatedStatus, searchParams, userId, getUnitById]);
+
+  const filteredTests = useMemo(() => {
+    return tests.filter((test: testType) => {
+      const searchP = searchParams.get("search") || "";
+      const subjectP = searchParams.get("subject") || "";
+
+      const uc = getUnitById(test.subject, userId);
+
+      const matchesSearch =
+        test.title.toLowerCase().includes(searchP.toLowerCase()) ||
+        uc?.title.toLowerCase().includes(searchP.toLowerCase());
+
+      const matchesSubject =
+        !subjectP || uc?.title === subjectP;
+
+      return matchesSearch && matchesSubject;
+    });
+  }, [tests, searchParams, userId, getUnitById]);
+
+  const filteredClassrooms = useMemo(() => {
+    return classrooms.filter((classroom: classroomType) => {
+      const searchP = searchParams.get("search") || "";
+      const subjectP = searchParams.get("subject") || "";
+
+      const uc = getUnitById(classroom.subject, userId);
+
+      const matchesSearch =
+        classroom.title.toLowerCase().includes(searchP.toLowerCase()) ||
+        uc?.title.toLowerCase().includes(searchP.toLowerCase());
+
+      const matchesSubject =
+        !subjectP || uc?.title === subjectP;
+
+      return matchesSearch && matchesSubject;
+    });
+  }, [classrooms, searchParams, userId, getUnitById]);
+
+  const stats = useMemo(() => {
+    const total = tasks.length + works.length;
+
+    const completed_works = worksWithUpdatedStatus.filter(
+      (work: workType) => work.status === "Concluída"
+    ).length;
+
+    const completed_tasks = tasks.filter(
+      (task: taskType) => task.status === "Concluída"
+    ).length;
+
+    const completed = completed_works + completed_tasks
+
+    const pending_tasks = tasks.filter(
+      (task: taskType) => task.status === "Pendente"
+    ).length;
+
+    const pending_works = worksWithUpdatedStatus.filter(
+      (work: workType) => work.status === "Pendente"
+    ).length;
+
+    const pending = pending_works + pending_tasks
+
+    const inProgress_tasks = tasks.filter(
+      (task: taskType) => task.status === "Em progresso"
+    ).length;
+
+    const inProgress_works = worksWithUpdatedStatus.filter(
+      (work: workType) => work.status === "Em progresso"
+    ).length;
+
+    const inProgress = inProgress_works + inProgress_tasks
+
+    const percentage = total > 0
+      ? (completed / total) * 100
+      : 0;
+
+    return {
+      total,
+      completed,
+      pending,
+      inProgress,
+      percentage,
+    };
+  }, [tasks, worksWithUpdatedStatus]);
+
+
+
+
+  return (
+    <>
+      <main className="min-h-screen bg-background p-4 sm:p-6 lg:p-9">
+        <div className="mx-auto max-w-7xl space-y-8">
+
+          {/* Header */}
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+                Espaço académico
+              </p>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                Os meus eventos
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+                Organiza o teu trabalho e mantém tudo sob controlo.
+              </p>
+            </div>
+
+            <Button
+              onClick={() => router.push(`/${userId}/newtask`)}
+              className="h-11 rounded-xl bg-teal-700 text-white px-5 font-semibold  shadow-sm shadow-primary/15 hover:bg-primary/90 hover:shadow-md cursor-pointer"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Nova tarefa
+            </Button>
+          </header>
+
+          {/* Statistics */}
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatCard
+              title="Por fazer"
+              value={stats.pending}
+              icon={<Circle className="h-5 w-5" />}
+              color="text-amber-600"
+              onClick={() => toggleStatusFilter("Pendente")}
+            />
+
+            <StatCard
+              title="Em progresso"
+              value={stats.inProgress}
+              icon={<Clock3 className="h-5 w-5" />}
+              color="text-teal-700"
+              onClick={() => toggleStatusFilter("Em progresso")}
+            />
+
+            <StatCard
+              title="Concluídas"
+              value={stats.completed}
+              icon={<CheckCircle2 className="h-5 w-5" />}
+              color="text-emerald-600"
+              onClick={() => toggleStatusFilter("Concluída")}
+            />
+
+          </section>
+
+          {/* Task section */}
+          <section className="space-y-5">
+
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                  Lista de tarefas
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Tens {filteredTasks.length + filteredWorks.length + filteredTests.length + filteredClassrooms.length} tarefas registadas.
+                </p>
+              </div>
+            </div>
+
+            {/* Search and filters */}
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  placeholder="Pesquisar tarefas ou disciplinas..."
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    updateQuery("search", e.target.value);
+                  }}
+                  className="h-11 rounded-xl border-border bg-card pl-10 shadow-sm shadow-foreground/[0.02]"
+                />
+              </div>
+
+              <select
+                value={filter_priority}
+                onChange={(e) => {
+                  setFilter_priority(e.target.value);
+                  updateQuery("filter_priority", e.target.value);
+                }}
+                className="h-11 cursor-pointer rounded-xl border border-border bg-card px-4 text-sm text-foreground shadow-sm shadow-foreground/[0.02] outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="Todas" className="cursor-pointer">Todas urgencias</option>
+                <option value="Muito urgente" className="cursor-pointer">Muito urgente</option>
+                <option value="Urgente" className="cursor-pointer">Urgente</option>
+                <option value="Pouco urgente" className="cursor-pointer">Pouco urgente</option>
+              </select>
+            </div>
+
+            {/* Tasks */}
+            <div className="space-y-3">
+              {isLoading ? (
+                <Loading/>
+              ) : (
+                <>
+                  <Accordion itemType="multiple" className="space-y-2">
+
+                    {/* Tarefas */}
+                    <AccordionItem value="tasks">
+                      <AccordionTrigger className="cursor-pointer">
+                        Tarefas ({filteredTasks.length})
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        {filteredTasks.length === 0 ? (
+                          <NotFoundTask type="as Tarefas"/>
+                        ) : (
+                          <div className="space-y-3">
+                            {filteredTasks.map((task) => (
+                              <Task key={task.id} task={task} userId={userId} />
+                            ))}
+                          </div>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
+
+                    {/* Trabalhos */}
+                    <AccordionItem value="works">
+                      <AccordionTrigger className="cursor-pointer">
+                        Trabalhos ({filteredWorks.length})
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        {filteredWorks.length === 0 ? (
+                          <NotFoundTask type="os Trabalhos"/>
+                        ) : (
+                          <div className="space-y-3">
+                            {filteredWorks.map((work) => (
+                              <Work key={work.id} work={work} userId={userId} />
+                            ))}
+                          </div>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
+
+                    {/* Testes */}
+                    <AccordionItem value="tests">
+                      <AccordionTrigger className="cursor-pointer">
+                        Testes ({filteredTests.length})
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        {filteredTests.length === 0 ? (
+                          <NotFoundTask type="os Testes"/>
+                        ) : (
+                          <div className="space-y-3">
+                            {filteredTests.map((test) => (
+                              <Test key={test.id} test={test} userId={userId} />
+                            ))}
+                          </div>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
+
+                    {/* Aulas */}
+                    <AccordionItem value="classrooms">
+                      <AccordionTrigger className="cursor-pointer">
+                        Aulas ({filteredClassrooms.length})
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        {filteredClassrooms.length === 0 ? (
+                          <NotFoundTask type="as Aulas"/>
+                        ) : (
+                          <div className="space-y-3">
+                            {filteredClassrooms.map((classroom) => (
+                              <Classroom
+                                key={classroom.id}
+                                classroom={classroom}
+                                userId={userId}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
+
+                  </Accordion>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      </main>
+      <footer className="border-t border-border/70 bg-background px-4 py-4 text-center text-xs leading-5 text-muted-foreground">
+        Informação: Os testes e as aulas não têm estado, pelo que não são
+        filtrados pelo filtro de estados.
+      </footer>
+    </>
+  );
+}
+
+function StatCard({
+  title,
+  value,
+  icon,
+  color,
+  onClick,
+}: {
+  title: string;
+  value: number;
+  icon: React.ReactNode;
+  color: string;
+  onClick?: () => void;
+}) {
+  return (
+    <Card
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onClick();
+        }
+      } : undefined}
+      aria-label={onClick ? `Filtrar por ${title}` : undefined}
+      className={`rounded-2xl border-border/80 bg-card shadow-sm ${onClick ? "cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" : ""
+        }`}
+    >
+      <CardContent className="flex items-center justify-between p-5">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">{title}</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+            {value}
+          </p>
+        </div>
+
+        <div className={`rounded-xl bg-secondary/80 p-3 ${color}`}>
+          {icon}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+

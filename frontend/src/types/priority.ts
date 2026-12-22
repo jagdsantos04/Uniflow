@@ -1,0 +1,1 @@
+export type Priority = "Muito urgente" | "Urgente" | "Pouco urgente";
