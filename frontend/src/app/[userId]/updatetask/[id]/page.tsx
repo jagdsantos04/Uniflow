@@ -5,13 +5,13 @@ import { Suspense } from "react";
 export default async function Page({
   params,
 }: {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string, userId: string}>
 }) {
-  const { id } = await params;
+  const { id, userId} = await params;
 
   return (
     <Suspense fallback={null}>
-      <UpdateTaskModal id={id} />
+      <UpdateTaskModal id={id} userId={userId}/>
     </Suspense>
   );
 }
