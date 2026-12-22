@@ -596,6 +596,11 @@ export default function Task({
               <CalendarDays className="h-4 w-4" />
               {formatDate(task.date)}
             </span>
+
+             <span className="flex items-center gap-1.5">
+              <Clock3 className="h-4 w-4" />
+              {task.startTime} - {task.endTime}
+            </span>
           </div>
         </div>
 
