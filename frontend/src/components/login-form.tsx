@@ -91,7 +91,7 @@ export function LoginForm({
         )}
 
         <Field>
-          <Button type="submit" className="cursor-pointer">Entrar</Button>
+          <Button type="submit" className="cursor-pointer bg-teal-700 text-white">Entrar</Button>
         </Field>
 
         <FieldSeparator>Ou</FieldSeparator>

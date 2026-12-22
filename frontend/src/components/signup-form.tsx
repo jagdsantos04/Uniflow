@@ -139,7 +139,7 @@ export function SignupForm({
         )}
 
         <Field>
-          <Button type="submit" className="cursor-pointer">Criar conta</Button>
+          <Button type="submit" className="cursor-pointer bg-teal-700 text-white">Criar conta</Button>
         </Field>
 
         <FieldSeparator>Ou</FieldSeparator>
